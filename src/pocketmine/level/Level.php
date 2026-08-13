@@ -2083,6 +2083,40 @@ class Level implements ChunkManager, Metadatable
 		return $nearby;
 	}
 
+	public function getNearbyEntitiesByClass(AxisAlignedBB $bb, string $class, Entity $entity = null) : array {
+		$nearby = [];
+		$minX = Math::floorFloat(($bb->minX - 2) / 16);
+		$maxX = Math::ceilFloat(($bb->maxX + 2) / 16);
+		$minZ = Math::floorFloat(($bb->minZ - 2) / 16);
+		$maxZ = Math::ceilFloat(($bb->maxZ + 2) / 16);
+		for($x = $minX; $x <= $maxX; ++$x){
+			for($z = $minZ; $z <= $maxZ; ++$z){
+				foreach($this->getChunkEntities($x, $z) as $candidate){
+					if(!($candidate instanceof $class) || $candidate === $entity) continue;
+					if($candidate->boundingBox->intersectsWith($bb)) $nearby[] = $candidate;
+				}
+			}
+		}
+		return $nearby;
+	}
+
+	public function countNearbyEntities(AxisAlignedBB $bb, Entity $entity = null, int $limit = PHP_INT_MAX) : int {
+		$count = 0;
+		$minX = Math::floorFloat(($bb->minX - 2) / 16);
+		$maxX = Math::ceilFloat(($bb->maxX + 2) / 16);
+		$minZ = Math::floorFloat(($bb->minZ - 2) / 16);
+		$maxZ = Math::ceilFloat(($bb->maxZ + 2) / 16);
+		for($x = $minX; $x <= $maxX; ++$x){
+			for($z = $minZ; $z <= $maxZ; ++$z){
+				foreach($this->getChunkEntities($x, $z) as $candidate){
+					if($candidate === $entity || !$candidate->boundingBox->intersectsWith($bb)) continue;
+					if(++$count >= $limit) return $count;
+				}
+			}
+		}
+		return $count;
+	}
+
 	public function getNearbyExperienceOrb(AxisAlignedBB $bb) : array {
 		$nearby = [];
 

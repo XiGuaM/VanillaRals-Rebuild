@@ -5,12 +5,7 @@ declare(strict_types=1);
 namespace pocketmine\entity;
 
 use pocketmine\entity\ai\GroundPathNavigator;
-use pocketmine\entity\ai\behavior\AwarenessBehavior;
 use pocketmine\entity\ai\behavior\BehaviorScheduler;
-use pocketmine\entity\ai\behavior\CombatBehavior;
-use pocketmine\entity\ai\behavior\PanicBehavior;
-use pocketmine\entity\ai\behavior\SeparationBehavior;
-use pocketmine\entity\ai\behavior\WanderBehavior;
 use pocketmine\event\entity\EntityDamageByEntityEvent;
 use pocketmine\event\entity\EntityDamageEvent;
 use pocketmine\level\Level;
@@ -60,11 +55,6 @@ abstract class Mob extends Creature{
 	}
 
 	protected function registerBehaviors(BehaviorScheduler $scheduler) : void{
-		$scheduler->add(1, new AwarenessBehavior($this));
-		$scheduler->add(2, new PanicBehavior($this));
-		$scheduler->add(3, new CombatBehavior($this));
-		$scheduler->add(8, new WanderBehavior($this));
-		$scheduler->add(9, new SeparationBehavior($this));
 	}
 
 	public function onUpdate($tick){
@@ -113,7 +103,7 @@ abstract class Mob extends Creature{
 		parent::saveNBT();
 	}
 
-	public function behaviorTickAwareness(int $tick) : void{
+	public function behaviorTickTargeting(int $tick) : void{
 		if($this instanceof Monster || $this->forcedTargetTicks > 0){
 			if(!$this->isValidTarget($this->target) || $this->distanceSquared($this->target) > 24 * 24){
 				$this->target = null;
@@ -126,8 +116,13 @@ abstract class Mob extends Creature{
 				if(!($this->target instanceof Entity)) $this->target = $this->findNearestTarget($this->targetRadius());
 			}
 		}
-		$this->tickEntityAwareness($tick);
 	}
+
+	public function behaviorTickAwareness(int $tick) : void{ $this->tickEntityAwareness($tick); }
+
+	public function canUseSwimmingBehavior() : bool{ return $this->canSwim() && $this->insideWater; }
+
+	public function behaviorTickSwimming(int $tick) : void{ $this->motionY = max($this->motionY, 0.12); }
 
 	public function canUseCombatBehavior() : bool{
 		return $this->isValidTarget($this->target);
@@ -259,7 +254,11 @@ abstract class Mob extends Creature{
 			if($distance < $nearestDistance){ $nearest = $player; $nearestDistance = $distance; }
 		}
 		if($this->hasNearbyEntityTargets()){
-			foreach($this->getLevel()->getNearbyEntities($this->boundingBox->grow($radius, 5, $radius), $this) as $entity){
+			$class = $this->nearbyTargetClass();
+			$entities = $class !== null
+				? $this->getLevel()->getNearbyEntitiesByClass($this->boundingBox->grow($radius, 5, $radius), $class, $this)
+				: $this->getLevel()->getNearbyEntities($this->boundingBox->grow($radius, 5, $radius), $this);
+			foreach($entities as $entity){
 				if(!$this->isValidTarget($entity) || !$this->canAcquireEntityTarget($entity)) continue;
 				$distance = $this->distanceSquared($entity);
 				if($distance < $nearestDistance){ $nearest = $entity; $nearestDistance = $distance; }
@@ -271,6 +270,7 @@ abstract class Mob extends Creature{
 	protected function canAcquirePlayerTarget(Player $player, float $radius) : bool{ return true; }
 
 	protected function hasNearbyEntityTargets() : bool{ return false; }
+	protected function nearbyTargetClass(){ return null; }
 
 	protected function canAcquireEntityTarget(Entity $entity) : bool{ return false; }
 

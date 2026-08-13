@@ -155,9 +155,7 @@ class VillageTwoRoomHouse extends VillagePiece {
 		}
 
 		// 箱子
-		$orientation = $this->getOrientation();
-		$chestMeta = $orientation === null ? 2 : $orientation;
-		$this->placeBlock($level, new BlockState(BlockIds::CHEST, $chestMeta), 5, 1, 9, $boundingBox);
+		$this->placeLootChest($level, $boundingBox, $random, 5, 1, 9);
 
 		return true;
 	}

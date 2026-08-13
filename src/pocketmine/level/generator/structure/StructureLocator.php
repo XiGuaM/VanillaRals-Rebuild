@@ -8,6 +8,7 @@ use pocketmine\level\generator\biome\BiomeIds;
 use pocketmine\level\generator\NetherGenerator;
 use pocketmine\level\generator\OverworldGenerator;
 use pocketmine\level\generator\populator\overworld\structure\StrongholdPopulator;
+use pocketmine\level\generator\populator\overworld\structure\WoodlandMansionPopulator;
 use pocketmine\level\generator\VanillaGenerator;
 use pocketmine\level\Level;
 use pocketmine\math\Vector3;
@@ -24,6 +25,7 @@ final class StructureLocator{
 	private const DESERT_TEMPLE_BIOMES = [2 => true, 16 => true, 17 => true, 130 => true];
 	private const JUNGLE_TEMPLE_BIOMES = [21 => true, 22 => true, 23 => true, 149 => true, 151 => true];
 	private const SWAMP_HUT_BIOMES = [6 => true, 134 => true];
+	private const MANSION_BIOMES = [29 => true, 51 => true];
 
 	public static function locate(Level $level, string $type, Vector3 $origin) : ?Vector3{
 		$generator = $level->getGeneratorInstance();
@@ -39,12 +41,13 @@ final class StructureLocator{
 		if($type === "jungle_temple") return self::locateScattered($level, $origin, self::JUNGLE_TEMPLE_BIOMES);
 		if($type === "swamp_hut") return self::locateScattered($level, $origin, self::SWAMP_HUT_BIOMES);
 		if($type === "mineshaft") return self::locateMineshaft($level, $origin);
+		if($type === "mansion" || $type === "woodland_mansion") return self::locateMansion($level, $origin);
 		return null;
 	}
 
 	public static function supported(Level $level) : array{
 		if($level->getGeneratorInstance() instanceof NetherGenerator) return ["fortress"];
-		if($level->getGeneratorInstance() instanceof OverworldGenerator) return ["village", "stronghold", "mineshaft", "temple", "desert_temple", "jungle_temple", "swamp_hut"];
+		if($level->getGeneratorInstance() instanceof OverworldGenerator) return ["village", "stronghold", "mineshaft", "temple", "desert_temple", "jungle_temple", "swamp_hut", "mansion"];
 		return [];
 	}
 
@@ -125,6 +128,18 @@ final class StructureLocator{
 			foreach(self::ring($originChunkX, $originChunkZ, $radius) as [$chunkX, $chunkZ]){
 				$random = new Random(($chunkX * $r1) ^ ($chunkZ * $r2) ^ $level->getSeed());
 				if($random->nextBoundedInt(1000) < 4) return self::position($chunkX, $chunkZ);
+			}
+		}
+		return null;
+	}
+
+	private static function locateMansion(Level $level, Vector3 $origin) : ?Vector3{
+		$originRegionX = self::floorDiv((int) floor($origin->x) >> 4, WoodlandMansionPopulator::SPACING);
+		$originRegionZ = self::floorDiv((int) floor($origin->z) >> 4, WoodlandMansionPopulator::SPACING);
+		for($radius = 0; $radius <= 96; ++$radius){
+			foreach(self::ring($originRegionX, $originRegionZ, $radius) as [$regionX, $regionZ]){
+				[$chunkX, $chunkZ] = WoodlandMansionPopulator::candidate($level->getSeed(), $regionX, $regionZ);
+				if(isset(self::MANSION_BIOMES[self::biomeAt($level, $chunkX, $chunkZ)])) return self::position($chunkX, $chunkZ);
 			}
 		}
 		return null;

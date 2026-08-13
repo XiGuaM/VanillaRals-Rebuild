@@ -20,7 +20,7 @@ class LitRedstoneLamp extends RedstoneLamp {
 
 	public function onRedstoneUpdate() {
 		if (!$this->isBlockPowered($this)) {
-			$this->level->scheduleUpdate($this, 8);
+			$this->level->scheduleUpdate($this, 4);
 		}
 	}
 

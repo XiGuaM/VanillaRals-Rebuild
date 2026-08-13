@@ -132,25 +132,27 @@ class VillageStraightRoad extends VillageRoad {
 						$cz = $z & 0xF;
 						$y = $chunk->getHighestBlockAt($cx, $cz);
 						$id = $chunk->getBlockId($cx, $y, $cz);
-						$transparent = [BlockIds::AIR, BlockIds::WATER, BlockIds::STILL_WATER, BlockIds::LAVA, BlockIds::STILL_LAVA];
+						$transparent = [BlockIds::AIR,
+							BlockIds::TALL_GRASS, BlockIds::DANDELION, BlockIds::POPPY, BlockIds::SNOW_LAYER];
 
-						while (in_array($id, $transparent, true) && $y > 63 + $this->yOffset) {
+						while (in_array($id, $transparent, true) && $y > 1) {
 							$y--;
 							$id = $chunk->getBlockId($cx, $y, $cz);
 						}
 						$vec->y = $y;
 					}
 
-					if ($vec->y < 63 + $this->yOffset) {
-						$vec->y = 63 + $this->yOffset;
-					}
-
-					while ($vec->y >= 63 + $this->yOffset) {
+					while ($vec->y >= 1) {
 						$block = $level->getBlockIdAt((int) $vec->x, (int) $vec->y, (int) $vec->z);
 
-						if ($block === BlockIds::GRASS && $level->getBlockIdAt((int) $vec->x, (int) $vec->y + 1, (int) $vec->z) === BlockIds::AIR) {
+						if ($block === BlockIds::GRASS || $block === BlockIds::DIRT) {
 							$level->setBlockIdAt((int) $vec->x, (int) $vec->y, (int) $vec->z, $path->getId());
 							$level->setBlockDataAt((int) $vec->x, (int) $vec->y, (int) $vec->z, $path->getMeta());
+							$above = $level->getBlockIdAt((int) $vec->x, (int) $vec->y + 1, (int) $vec->z);
+							if (in_array($above, [BlockIds::TALL_GRASS, BlockIds::DANDELION, BlockIds::POPPY, BlockIds::SNOW_LAYER], true)) {
+								$level->setBlockIdAt((int) $vec->x, (int) $vec->y + 1, (int) $vec->z, BlockIds::AIR);
+								$level->setBlockDataAt((int) $vec->x, (int) $vec->y + 1, (int) $vec->z, 0);
+							}
 							break;
 						}
 						if ($block === BlockIds::WATER || $block === BlockIds::STILL_WATER ||
