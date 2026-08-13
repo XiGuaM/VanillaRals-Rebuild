@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ *
+ *  ____            _        _   __  __ _                  __  __ ____
+ * |  _ \ ___   ___| | _____| |_|  \/  (_)_ __   ___      |  \/  |  _ \
+ * | |_) / _ \ / __| |/ / _ \ __| |\/| | | '_ \ / _ \_____| |\/| | |_) |
+ * |  __/ (_) | (__|   <  __/ |_| |  | | | | | |  __/_____| |  | |  __/
+ * |_|   \___/ \___|_|\_\___|\__|_|  |_|_|_| |_|\___|     |_|  |_|_|
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * @author PocketMine Team
+ * @link http://www.pocketmine.net/
+ *
+ *
+*/
+
+namespace pocketmine\scheduler;
+
+use pocketmine\event\Timings;
+use pocketmine\Server;
+use function count;
+use function mt_rand;
+
+class AsyncPool {
+
+	protected $size;
+
+	/** @var AsyncTask[] */
+	private $tasks = [];
+	/** @var int[] */
+	private $taskWorkers = [];
+
+	/** @var AsyncWorker[] */
+	private $workers = [];
+	/** @var int[] */
+	private $workerUsage = [];
+
+	/**
+	 * AsyncPool constructor.
+	 */
+	public function __construct(private Server $server, $size){
+		$this->size = (int) $size;
+
+		for($i = 0; $i < $this->size; ++$i){
+			$this->workerUsage[$i] = 0;
+			$this->workers[$i] = new AsyncWorker($this->server->getLogger(), $i + 1);
+			$this->workers[$i]->setClassLoader($this->server->getLoader());
+			$this->workers[$i]->start();
+		}
+	}
+
+	/**
+	 * @return int
+	 */
+	public function getSize(){
+		return $this->size;
+	}
+
+	public function increaseSize($newSize){
+		$newSize = (int) $newSize;
+		if($newSize > $this->size){
+			for($i = $this->size; $i < $newSize; ++$i){
+				$this->workerUsage[$i] = 0;
+				$this->workers[$i] = new AsyncWorker($this->server->getLogger(), $i + 1);
+				$this->workers[$i]->setClassLoader($this->server->getLoader());
+				$this->workers[$i]->start();
+			}
+			$this->size = $newSize;
+		}
+	}
+
+	public function submitTaskToWorker(AsyncTask $task, $worker){
+		if(isset($this->tasks[$task->getTaskId()]) || $task->isGarbage()){
+			return;
+		}
+
+		$worker = (int) $worker;
+		if($worker < 0 || $worker >= $this->size){
+			throw new \InvalidArgumentException("Invalid worker $worker");
+		}
+
+		$this->tasks[$task->getTaskId()] = $task;
+
+		$this->workers[$worker]->stack($task);
+		$this->workerUsage[$worker]++;
+		$this->taskWorkers[$task->getTaskId()] = $worker;
+	}
+
+	public function submitTask(AsyncTask $task){
+		if(isset($this->tasks[$task->getTaskId()]) || $task->isGarbage()){
+			return;
+		}
+
+		$selectedWorker = mt_rand(0, $this->size - 1);
+		$selectedTasks = $this->workerUsage[$selectedWorker];
+		for($i = 0; $i < $this->size; ++$i){
+			if($this->workerUsage[$i] < $selectedTasks){
+				$selectedWorker = $i;
+				$selectedTasks = $this->workerUsage[$i];
+			}
+		}
+
+		$this->submitTaskToWorker($task, $selectedWorker);
+	}
+
+	/**
+	 * @param bool $force
+	 */
+	private function removeTask(AsyncTask $task, $force = false){
+		$task->setGarbage();
+
+		if(isset($this->taskWorkers[$task->getTaskId()])){
+			if(!$force && ($task->isRunning() || !$task->isGarbage())){
+				return;
+			}
+			$this->workerUsage[$this->taskWorkers[$task->getTaskId()]]--;
+			$this->workers[$this->taskWorkers[$task->getTaskId()]]->collector($task);
+		}
+
+		unset($this->tasks[$task->getTaskId()]);
+		unset($this->taskWorkers[$task->getTaskId()]);
+
+		$task->cleanObject();
+	}
+
+	public function removeTasks(){
+		do{
+			foreach($this->tasks as $task){
+				$task->cancelRun();
+				$this->removeTask($task);
+			}
+
+			if(count($this->tasks) > 0){
+				Server::microSleep(25000);
+			}
+		}while(count($this->tasks) > 0);
+
+		for($i = 0; $i < $this->size; ++$i){
+			$this->workerUsage[$i] = 0;
+		}
+
+		$this->taskWorkers = [];
+		$this->tasks = [];
+	}
+
+	public function collectTasks(int $generationCompletionLimit = 2){
+		Timings::$schedulerAsyncTimer->startTiming();
+
+		$generationCompleted = 0;
+		foreach($this->tasks as $task){
+			if($task->isFinished() && !$task->isRunning() && !$task->isCrashed()){
+				$isGenerationTask = $task instanceof \pocketmine\level\generator\task\GenerationTask || $task instanceof \pocketmine\level\generator\task\PopulationTask;
+				if($isGenerationTask && $generationCompleted >= $generationCompletionLimit) continue;
+
+				if(!$task->hasCancelledRun()){
+					$task->onCompletion($this->server);
+				}
+
+				$this->removeTask($task);
+				if($isGenerationTask) ++$generationCompleted;
+			}elseif($task->isTerminated() || $task->isCrashed()){
+				$this->server->getLogger()->critical("Could not execute asynchronous task " . (new \ReflectionClass($task))->getShortName() . ": Task crashed");
+				$this->removeTask($task, true);
+			}
+		}
+
+		Timings::$schedulerAsyncTimer->stopTiming();
+	}
+}

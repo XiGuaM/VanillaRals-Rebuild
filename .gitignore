@@ -1,0 +1,35 @@
+# Runtime data
+/worlds/
+/maps/
+/players/
+/crashdumps/
+/plugins/
+/plugins_disabled/
+/benchmark/
+
+# Player and operator data
+/ops.txt
+/white-list.txt
+/banned-*.txt
+
+# Logs and diagnostics
+*.log
+*.out
+*.err
+*.pid
+*.csv
+*.timings.txt
+
+# Local references and client packages
+*.apk
+*upstream-reference*.phar
+
+# Development-only PHP components
+/bin/php/dev/
+/bin/php/ext/php_xdebug.dll
+
+# Editor and OS files
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store

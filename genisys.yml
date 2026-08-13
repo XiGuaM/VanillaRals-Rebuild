@@ -1,0 +1,70 @@
+config:
+ version: 28
+
+level:
+ weather: true
+ weather-random-duration-min: 6000
+ weather-random-duration-max: 12000
+ lightning-time: 200
+ lightning-fire: false
+ fire-spread: false
+
+player:
+ hunger: true
+ experience: true
+ keep-inventory: false
+ auto-clear-inventory: true
+ keep-experience: false
+
+developer:
+ folder-plugin-loader: false
+ load-incompatible-api: false
+
+nether:
+ allow-nether: true
+ level-name: "nether"
+
+ender:
+ allow-ender: true
+ level-name: "ender"
+
+server:
+ allow-iron-golem: false
+ allow-snow-golem: false
+ disable-log: false
+ player-msg-type: 0
+ login-msg: "@player joined the game"
+ logout-msg: "@player left the game"
+ limited-creative: false
+ destroy-block-particle: true
+ allow-splash-potion: true
+ advanced-command-selector: false
+ enable-resource: false
+ absorb-water: false
+
+enchantment:
+ enable-anvil: true
+ enable-enchanting-table: true
+ count-bookshelf: false
+
+redstone:
+ enable: true
+ allow-frequency-pulse: true
+ pulse-frequency: 1
+
+dserver:
+ enable: false
+ query-auto-update: false
+ query-tick-update: false
+ motd-max-players: 0
+ query-max-players: 0
+ motd-all-players: false
+ query-all-players: false
+ motd-players: false
+ query-players: false
+ time: 40
+ retry-times: 3
+ server-list: ""
+
+inventory:
+ allow-cheats: false
