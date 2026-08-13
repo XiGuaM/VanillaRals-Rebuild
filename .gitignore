@@ -1,35 +1,47 @@
-# Runtime data
-/worlds/
-/maps/
-/players/
-/crashdumps/
-/plugins/
-/plugins_disabled/
-/benchmark/
+players/
+worlds/
+plugins/
+bin/
+timings/
+crashdumps/
+resource_packs/
+maps/
+plugins_disabled/
+benchmark/
 
-# Player and operator data
-/ops.txt
-/white-list.txt
-/banned-*.txt
-
-# Logs and diagnostics
 *.log
+*.phar
+*.db
+*.sqlite3
 *.out
 *.err
 *.pid
 *.csv
 *.timings.txt
-
-# Local references and client packages
 *.apk
 *upstream-reference*.phar
 
-# Development-only PHP components
+server.properties
+pocketmine.yml
+genisys.yml
+ops.txt
+white-list.txt
+banned-*.txt
+
+*.txt
+
+.idea/
+.vscode/
+nbproject/*
+/nbproject/private/
+.project
+
+Thumbs.db
+Desktop.ini
+.DS_Store
+
 /bin/php/dev/
 /bin/php/ext/php_xdebug.dll
 
-# Editor and OS files
-.idea/
-.vscode/
-Thumbs.db
-.DS_Store
+/docs/build/
+!/docs/requirements.txt
