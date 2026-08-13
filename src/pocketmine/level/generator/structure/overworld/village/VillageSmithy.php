@@ -96,9 +96,7 @@ class VillageSmithy extends VillagePiece {
 
 		if (!$this->hasPlacedChest && $boundingBox->isInside(new Vector3($this->getWorldX(5, 5), $this->getWorldY(1), $this->getWorldZ(5, 5)))) {
 			$this->hasPlacedChest = true;
-			$orientation = $this->getOrientation();
-			$chestMeta = $orientation === null ? 2 : $orientation;
-			$this->placeBlock($level, new BlockState(BlockIds::CHEST, $chestMeta), 5, 1, 5, $boundingBox);
+			$this->placeLootChest($level, $boundingBox, $random, 5, 1, 5);
 		}
 
 		for ($x = 6; $x <= 8; $x++) {

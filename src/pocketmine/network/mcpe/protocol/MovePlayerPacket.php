@@ -31,7 +31,9 @@ class MovePlayerPacket extends DataPacket {
 
 	const MODE_NORMAL = 0;
 	const MODE_RESET = 1;
-	const MODE_ROTATION = 2;
+	const MODE_TELEPORT = 2;
+	const MODE_PITCH = 3;
+	const MODE_ROTATION = self::MODE_PITCH;
 
 	public $eid;
 	public $x;
@@ -43,6 +45,8 @@ class MovePlayerPacket extends DataPacket {
 	public $mode = self::MODE_NORMAL;
 	public $onGround;
 	public $eid2;
+	public $teleportCause = 0;
+	public $teleportEntityType = 0;
 
 	/**
 	 * @return $this
@@ -62,6 +66,10 @@ class MovePlayerPacket extends DataPacket {
 		$this->mode = $this->getByte();
 		$this->onGround = $this->getBool();
 		$this->eid2 = $this->getEntityId();
+		if($this->mode === self::MODE_TELEPORT){
+			$this->teleportCause = $this->getLInt();
+			$this->teleportEntityType = $this->getLInt();
+		}
 	}
 
 	public function encode(){
@@ -74,6 +82,10 @@ class MovePlayerPacket extends DataPacket {
 		$this->putByte($this->mode);
 		$this->putBool($this->onGround);
 		$this->putEntityId($this->eid2); //EntityRuntimeID
+		if($this->mode === self::MODE_TELEPORT){
+			$this->putLInt($this->teleportCause);
+			$this->putLInt($this->teleportEntityType);
+		}
 	}
 
 }

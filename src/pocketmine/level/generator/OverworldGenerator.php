@@ -35,6 +35,7 @@ use pocketmine\level\generator\populator\overworld\structure\MineshaftPopulator;
 use pocketmine\level\generator\populator\overworld\structure\StrongholdPopulator;
 use pocketmine\level\generator\populator\overworld\structure\SwampHutPopulator;
 use pocketmine\level\generator\populator\overworld\structure\VillagePopulator;
+use pocketmine\level\generator\populator\overworld\structure\WoodlandMansionPopulator;
 use pocketmine\level\generator\populator\OverworldPopulator;
 use pocketmine\utils\Random;
 use function abs;
@@ -142,7 +143,8 @@ class OverworldGenerator extends VanillaGenerator{
 			new JungleTemplePopulator(),
 			new SwampHutPopulator(),
 			new MineshaftPopulator(),
-			new VillagePopulator()
+			new VillagePopulator(),
+			new WoodlandMansionPopulator()
 		];
 		parent::init($level, $random);
 	}

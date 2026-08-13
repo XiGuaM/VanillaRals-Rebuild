@@ -8,6 +8,7 @@ resource_packs/
 maps/
 plugins_disabled/
 benchmark/
+/resources/
 
 *.log
 *.phar
@@ -45,3 +46,6 @@ Desktop.ini
 
 /docs/build/
 !/docs/requirements.txt
+
+# Legacy local documentation copy
+/README-优化说明.md

@@ -75,6 +75,14 @@ class Villager extends Mob implements NPC, Ageable {
 		}
 	}
 
+	protected function registerBehaviors(\pocketmine\entity\ai\behavior\BehaviorScheduler $scheduler) : void{
+		$scheduler->add(0, new \pocketmine\entity\ai\behavior\SwimmingBehavior($this));
+		$scheduler->add(1, new \pocketmine\entity\ai\behavior\AwarenessBehavior($this));
+		$scheduler->add(2, new \pocketmine\entity\ai\behavior\PanicBehavior($this));
+		$scheduler->add(7, new \pocketmine\entity\ai\behavior\WanderBehavior($this));
+		$scheduler->add(9, new \pocketmine\entity\ai\behavior\SeparationBehavior($this));
+	}
+
 	protected function canSwim() : bool{ return true; }
 
 	protected function tickEntityAwareness(int $tick) : void{
@@ -82,8 +90,8 @@ class Villager extends Mob implements NPC, Ageable {
 		$this->threatScanAt = $tick + 10 + ($this->getId() % 7);
 		$nearest = null;
 		$nearestDistance = 64.0;
-		foreach($this->getLevel()->getNearbyEntities($this->boundingBox->grow(8, 4, 8), $this) as $entity){
-			if(!($entity instanceof Zombie) || $entity->closed || !$entity->isAlive()) continue;
+		foreach($this->getLevel()->getNearbyEntitiesByClass($this->boundingBox->grow(8, 4, 8), Zombie::class, $this) as $entity){
+			if($entity->closed || !$entity->isAlive()) continue;
 			$distance = $this->distanceSquared($entity);
 			if($distance < $nearestDistance){ $nearest = $entity; $nearestDistance = $distance; }
 		}

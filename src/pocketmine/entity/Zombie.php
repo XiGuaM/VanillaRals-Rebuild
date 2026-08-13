@@ -51,11 +51,20 @@ class Zombie extends Monster {
 		parent::initEntity();
 	}
 
+	protected function registerBehaviors(\pocketmine\entity\ai\behavior\BehaviorScheduler $scheduler) : void{
+		$scheduler->add(0, new \pocketmine\entity\ai\behavior\SwimmingBehavior($this));
+		$scheduler->add(2, new \pocketmine\entity\ai\behavior\AttackBehavior($this));
+		$scheduler->add(2, new \pocketmine\entity\ai\behavior\NearestAttackableTargetBehavior($this));
+		$scheduler->add(7, new \pocketmine\entity\ai\behavior\WanderBehavior($this));
+		$scheduler->add(9, new \pocketmine\entity\ai\behavior\SeparationBehavior($this));
+	}
+
 	protected function burnsInDaylight() : bool{ return !($this instanceof PigZombie); }
 
 	protected function canSwim() : bool{ return true; }
 
 	protected function hasNearbyEntityTargets() : bool{ return true; }
+	protected function nearbyTargetClass(){ return Villager::class; }
 
 	protected function canAcquireEntityTarget(Entity $entity) : bool{ return $entity instanceof Villager; }
 

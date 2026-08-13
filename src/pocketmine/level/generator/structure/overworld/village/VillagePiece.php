@@ -6,10 +6,19 @@ namespace pocketmine\level\generator\structure\overworld\village;
 
 use pocketmine\block\BlockIds;
 use pocketmine\level\ChunkManager;
+use pocketmine\level\Level;
 use pocketmine\level\generator\structure\BlockState;
 use pocketmine\level\generator\structure\BoundingBox;
 use pocketmine\level\generator\structure\StructurePiece;
 use pocketmine\math\Vector3;
+use pocketmine\nbt\NBT;
+use pocketmine\nbt\tag\CompoundTag;
+use pocketmine\nbt\tag\IntTag;
+use pocketmine\nbt\tag\ListTag;
+use pocketmine\nbt\tag\StringTag;
+use pocketmine\item\Item;
+use pocketmine\tile\Chest;
+use pocketmine\tile\Tile;
 use pocketmine\utils\Random;
 use function in_array;
 use function max;
@@ -23,6 +32,7 @@ abstract class VillagePiece extends StructurePiece {
 	public const TYPE_COLD = 4;
 
 	protected int $horizPos = -1;
+	protected bool $terrainRejected = false;
 	protected int $type;
 	protected bool $isZombieVillage;
 	protected int $yOffset;
@@ -46,24 +56,33 @@ abstract class VillagePiece extends StructurePiece {
 	}
 
 	protected function getAverageGroundHeight(ChunkManager $level, BoundingBox $boundingBox) : int {
+		if ($this->terrainRejected) {
+			return -1;
+		}
 		$sum = 0;
 		$count = 0;
+		$liquidColumns = 0;
+		$minHeight = 255;
+		$maxHeight = 0;
 
 		for ($x = $this->boundingBox->x0; $x <= $this->boundingBox->x1; $x++) {
 			for ($z = $this->boundingBox->z0; $z <= $this->boundingBox->z1; $z++) {
-				$vec = new Vector3($x, 64 + $this->yOffset, $z);
-
-				if ($boundingBox->isInside($vec)) {
+				if ($this->boundingBox !== null) {
 					$chunk = $level->getChunk($x >> 4, $z >> 4);
-					if ($chunk === null) {
-						$sum += 63 + $this->yOffset;
+					if ($chunk === null || !$chunk->isGenerated()) {
+						return -1;
 					} else {
 						$cx = $x & 0xF;
 						$cz = $z & 0xF;
 						$y = $chunk->getHighestBlockAt($cx, $cz);
 						$id = $chunk->getBlockId($cx, $y, $cz);
-
-						/*$transparent = [
+						$liquids = [
+							BlockIds::WATER,
+							BlockIds::STILL_WATER,
+							BlockIds::LAVA,
+							BlockIds::STILL_LAVA
+						];
+						$transparent = [
 							BlockIds::AIR,
 							BlockIds::WATER,
 							BlockIds::STILL_WATER,
@@ -71,25 +90,32 @@ abstract class VillagePiece extends StructurePiece {
 							BlockIds::STILL_LAVA,
 							BlockIds::LEAVES,
 							BlockIds::LEAVES2
-						];*/
-
-						$overridables = [
-							BlockIds::GRASS,
-							BlockIds::DIRT
 						];
-
-						while (/*in_array($id, $transparent)*/(!in_array($id, $overridables, true)) && $y > 63 + $this->yOffset) {
+						if (in_array($id, $liquids, true)) {
+							++$liquidColumns;
+						}
+						while (in_array($id, $transparent, true) && $y > 1) {
 							$y--;
 							$id = $chunk->getBlockId($cx, $y, $cz);
 						}
-						$sum += max($y, 63 + $this->yOffset);
+						$sum += $y;
+						$minHeight = min($minHeight, $y);
+						$maxHeight = max($maxHeight, $y);
 					}
 					$count++;
 				}
 			}
 		}
 
-		return $count === 0 ? -1 : (int) ($sum / $count);
+		if ($count === 0 || $liquidColumns * 5 > $count || $maxHeight - $minHeight > 12) {
+			$this->terrainRejected = true;
+			return -1;
+		}
+		return (int) ($sum / $count);
+	}
+
+	protected function shouldSkipTerrain() : bool {
+		return $this->terrainRejected;
 	}
 
 	protected function getSpecificBlock(BlockState $block) : BlockState {
@@ -204,7 +230,8 @@ abstract class VillagePiece extends StructurePiece {
 
 	protected function placeTorch(ChunkManager $level, int $orientation, int $x, int $y, int $z, BoundingBox $boundingBox) : void {
 		if (!$this->isZombieVillage) {
-			$this->placeBlock($level, new BlockState(BlockIds::TORCH, $orientation), $x, $y, $z, $boundingBox);
+			$torchMeta = [3, 4, 2, 1][$orientation] ?? 0;
+			$this->placeBlock($level, new BlockState(BlockIds::TORCH, $torchMeta), $x, $y, $z, $boundingBox);
 		}
 	}
 
@@ -214,6 +241,42 @@ abstract class VillagePiece extends StructurePiece {
 
 	protected function fillColumnDownWithBlock(ChunkManager $level, BlockState $block, int $x, int $y, int $z, BoundingBox $boundingBox) : void {
 		parent::fillColumnDown($level, $block, $x, $y, $z, $boundingBox);
+	}
+
+	protected function placeLootChest(ChunkManager $level, BoundingBox $boundingBox, Random $random, int $x, int $y, int $z) : void {
+		$worldX = $this->getWorldX($x, $z);
+		$worldY = $this->getWorldY($y);
+		$worldZ = $this->getWorldZ($x, $z);
+		if (!$boundingBox->isInside(new Vector3($worldX, $worldY, $worldZ))) return;
+		$this->placeBlock($level, new BlockState(BlockIds::CHEST, 2), $x, $y, $z, $boundingBox);
+		if (!($level instanceof Level) || $level->getTile(new Vector3($worldX, $worldY, $worldZ)) instanceof Chest) return;
+
+		$items = new ListTag("Items", []);
+		$items->setTagType(NBT::TAG_Compound);
+		$nbt = new CompoundTag("", [
+			$items,
+			new StringTag("id", Tile::CHEST),
+			new IntTag("x", $worldX),
+			new IntTag("y", $worldY),
+			new IntTag("z", $worldZ)
+		]);
+		$tile = Tile::createTile("Chest", $level, $nbt);
+		if (!($tile instanceof Chest)) return;
+		$loot = [
+			[Item::APPLE, 1, 3, 15], [Item::BREAD, 1, 3, 15], [Item::IRON_INGOT, 1, 5, 20],
+			[Item::GOLD_INGOT, 1, 3, 8], [Item::DIAMOND, 1, 3, 3], [BlockIds::OBSIDIAN, 3, 7, 5],
+			[Item::IRON_PICKAXE, 1, 1, 5], [Item::IRON_SWORD, 1, 1, 5], [Item::IRON_CHESTPLATE, 1, 1, 3]
+		];
+		for ($roll = 0, $rolls = 3 + $random->nextBoundedInt(6); $roll < $rolls; ++$roll) {
+			$weight = $random->nextBoundedInt(79);
+			foreach ($loot as [$id, $min, $max, $entryWeight]) {
+				$weight -= $entryWeight;
+				if ($weight >= 0) continue;
+				$item = Item::get($id, 0, $min + $random->nextBoundedInt($max - $min + 1));
+				$tile->getInventory()->setItem($random->nextBoundedInt(27), $item);
+				break;
+			}
+		}
 	}
 
 	public function setType(int $type) : void {
