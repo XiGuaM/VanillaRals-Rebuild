@@ -31,6 +31,12 @@ use function mt_rand;
 
 class Spider extends Monster {
 	protected const GROUND_AI = true;
+	protected function registerBehaviors(\pocketmine\entity\ai\behavior\BehaviorScheduler $scheduler) : void{
+		$scheduler->add(2, new \pocketmine\entity\ai\behavior\AttackBehavior($this));
+		$scheduler->add(2, new \pocketmine\entity\ai\behavior\NearestAttackableTargetBehavior($this));
+		$scheduler->add(7, new \pocketmine\entity\ai\behavior\WanderBehavior($this));
+		$scheduler->add(9, new \pocketmine\entity\ai\behavior\SeparationBehavior($this));
+	}
 	const NETWORK_ID = 35;
 	public $width = 0.3;
 	public $length = 0.9;

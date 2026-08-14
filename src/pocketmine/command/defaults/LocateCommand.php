@@ -19,7 +19,7 @@ class LocateCommand extends VanillaCommand{
 	public function __construct($name){
 		parent::__construct($name, "Locates the nearest generated structure", "/locate <structure>");
 		$this->setPermission("pocketmine.command.locate");
-		$this->getOverload("default")->setParameter(0, new CommandParameter("structure", CommandParameter::TYPE_ENUM, false, new CommandEnum(CommandEnum::TYPE_CUSTOM, ["village", "stronghold", "mineshaft", "temple", "desert_temple", "jungle_temple", "swamp_hut", "fortress"])));
+		$this->getOverload("default")->setParameter(0, new CommandParameter("structure", CommandParameter::TYPE_ENUM, false, new CommandEnum(CommandEnum::TYPE_CUSTOM, ["village", "stronghold", "mineshaft", "temple", "desert_temple", "jungle_temple", "swamp_hut", "mansion", "fortress"])));
 	}
 
 	public function execute(CommandSender $sender, string $currentAlias, array $args){

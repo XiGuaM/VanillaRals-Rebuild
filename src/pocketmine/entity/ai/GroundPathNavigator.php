@@ -162,7 +162,7 @@ final class GroundPathNavigator{
 	private function crowdCount() : int{
 		$tick = Server::getInstance()->getTick();
 		if($tick >= $this->crowdUntil){
-			$this->crowd = count($this->mob->getLevel()->getNearbyEntities($this->mob->getBoundingBox()->grow(10, 5, 10), $this->mob));
+			$this->crowd = $this->mob->getLevel()->countNearbyEntities($this->mob->getBoundingBox()->grow(10, 5, 10), $this->mob, 29);
 			$this->crowdUntil = $tick + 20 + ($this->mob->getId() % 7);
 		}
 		return $this->crowd;

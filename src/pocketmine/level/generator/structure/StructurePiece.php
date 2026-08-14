@@ -83,7 +83,7 @@ abstract class StructurePiece {
 	protected function placeBlock(ChunkManager $level, BlockState $block, int $x, int $y, int $z, BoundingBox $boundingBox) : void {
 		$vec = new Vector3($this->getWorldX($x, $z), $this->getWorldY($y), $this->getWorldZ($x, $z));
 		if ($boundingBox->isInside($vec)) {
-			$finalBlock = $block->rotate($this->rotation);
+			$finalBlock = $block->transform($this->orientation);
 			$level->setBlockIdAt((int) $vec->x, (int) $vec->y, (int) $vec->z, $finalBlock->getId());
 			$level->setBlockDataAt((int) $vec->x, (int) $vec->y, (int) $vec->z, $finalBlock->getMeta());
 		}

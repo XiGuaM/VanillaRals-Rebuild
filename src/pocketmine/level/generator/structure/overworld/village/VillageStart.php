@@ -24,10 +24,12 @@ class VillageStart extends VillageWell {
 			$biome = $chunk->getBiomeId($x & 0xF, $z & 0xF);
 			if ($biome === 2) { // DESERT
 				$this->setType(self::TYPE_DESERT);
-			} elseif ($biome === 4) { // SAVANNA
+			} elseif ($biome === 35) { // SAVANNA
 				$this->setType(self::TYPE_SAVANNA);
 			} elseif ($biome === 5) { // TAIGA
 				$this->setType(self::TYPE_TAIGA);
+			} elseif ($biome === 12 || $biome === 30) { // ICE_PLAINS, COLD_TAIGA
+				$this->setType(self::TYPE_COLD);
 			} else {
 				$this->setType(self::TYPE_PLAINS);
 			}
