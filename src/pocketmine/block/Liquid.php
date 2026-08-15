@@ -341,6 +341,16 @@ abstract class Liquid extends Transparent {
 	private function flowIntoBlock(Block $block, $newFlowDecay){
 		if($block->canBeFlowedInto()){
 			if($block instanceof Lava){
+				if($this instanceof Water){
+					// 水流进岩浆：先硬化成黑曜石/圆石，而不是用自身液体覆盖（修复相遇产物不定）
+					if($block->getDamage() === 0){
+						$this->getLevel()->setBlock($block, Block::get(Item::OBSIDIAN), true);
+					}else{
+						$this->getLevel()->setBlock($block, Block::get(Item::COBBLESTONE), true);
+					}
+					$this->triggerLavaMixEffects($block);
+					return;
+				}
 				$this->triggerLavaMixEffects($block);
 			}elseif($block->getId() > 0){
 				$this->getLevel()->useBreakOn($block);
@@ -488,7 +498,7 @@ abstract class Liquid extends Transparent {
 			if($colliding){
 				if($this->getDamage() === 0){
 					$this->getLevel()->setBlock($this, Block::get(Item::OBSIDIAN), true);
-				}elseif($this->getDamage() <= 4){
+				}else{
 					$this->getLevel()->setBlock($this, Block::get(Item::COBBLESTONE), true);
 				}
 				$this->triggerLavaMixEffects($this);

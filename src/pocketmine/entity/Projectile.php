@@ -198,6 +198,15 @@ abstract class Projectile extends Entity {
 
 			$this->move($this->motionX, $this->motionY, $this->motionZ);
 
+			// 静止箭矢支撑重查：活塞缩回/支撑方块被挖后失支撑，恢复重力防止悬空
+			if($this->hadCollision && $this->isCollided){
+				$support = $this->getLevel()->getCollisionCubes($this, $this->boundingBox->addCoord(0, -0.01, 0), false);
+				if(count($support) === 0){
+					$this->isCollided = false;
+					$this->hadCollision = false;
+				}
+			}
+
 			if($this->isCollided && !$this->hadCollision){
 				$this->hadCollision = true;
 

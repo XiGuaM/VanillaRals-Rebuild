@@ -99,7 +99,7 @@ class Grass extends Solid {
 
 			return true;
 		}elseif($item->isHoe()){
-			$item->useOn($this);
+			$item->useOn($this, 2);
 			$this->getLevel()->setBlock($this, new Farmland());
 
 			return true;

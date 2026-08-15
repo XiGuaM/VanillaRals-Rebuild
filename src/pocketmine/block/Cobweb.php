@@ -66,6 +66,9 @@ class Cobweb extends Flowable {
 
 	public function onEntityCollide(Entity $entity){
 		$entity->resetFallDistance();
+		$entity->motionX *= 0.25;
+		$entity->motionY *= 0.05;
+		$entity->motionZ *= 0.25;
 	}
 
 	public function getDrops(Item $item) : array{

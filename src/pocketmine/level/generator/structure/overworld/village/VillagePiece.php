@@ -111,7 +111,7 @@ abstract class VillagePiece extends StructurePiece {
 			$this->terrainRejected = true;
 			return -1;
 		}
-		return (int) ($sum / $count);
+		return (int) ($sum / $count) + 1;
 	}
 
 	protected function shouldSkipTerrain() : bool {

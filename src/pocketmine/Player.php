@@ -786,6 +786,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 	public function setDisplayName($name){
 		$this->displayName = $name;
 		if($this->spawned){
+			$this->server->removePlayerListData($this->getUniqueId());
 			$this->server->updatePlayerListData($this->getUniqueId(), $this->getId(), $this->getDisplayName(), $this->getSkinId(), $this->getSkinData());
 		}
 	}
@@ -797,6 +798,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 	public function setSkin($str, $skinId){
 		parent::setSkin($str, $skinId);
 		if($this->spawned){
+			$this->server->removePlayerListData($this->getUniqueId());
 			$this->server->updatePlayerListData($this->getUniqueId(), $this->getId(), $this->getDisplayName(), $skinId, $str);
 		}
 	}
@@ -2537,6 +2539,10 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 									$f = 0.6;
 									$entity = Entity::createEntity("FishingHook", $this->getLevel(), $nbt, $this);
 									$entity->setMotion($entity->getMotion()->multiply($f));
+								}elseif($this->fishingHook instanceof FishingHook){
+									// 收线：上钩则给鱼、解除钩子连接并关闭钩子（reelLine 内部会 unlink 并 close）
+									$this->fishingHook->reelLine();
+									$entity = null;
 								}
 							}
 							$this->setFishingHook($entity);
@@ -2621,7 +2627,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 							$this->inventory->setItemInHand($item->getCount() > 0 ? $item : Item::get(Item::AIR));
 						}
 						$entity->spawnToAll();
-						$this->level->addSound(new LaunchSound($this), $this->getViewers());
+						$this->level->addSound(new LaunchSound($this));
 					}
 
 					$this->setDataFlag(self::DATA_FLAGS, self::DATA_FLAG_ACTION, true);
@@ -2747,14 +2753,13 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 											$ev->getProjectile()->kill();
 										}else{
 											$ev->getProjectile()->spawnToAll();
-											$this->level->addSound(new LaunchSound($this), $this->getViewers());
+											$this->level->addSound(new LaunchSound($this));
 										}
 									}else{
 										$ev->getProjectile()->spawnToAll();
 									}
 								}
-							}
-						}elseif($this->inventory->getItemInHand()->getId() === Item::BUCKET && $this->inventory->getItemInHand()->getDamage() === 1){ //Milk!
+							}elseif($this->inventory->getItemInHand()->getId() === Item::BUCKET && $this->inventory->getItemInHand()->getDamage() === 1){ //Milk!
 							$this->server->getPluginManager()->callEvent($ev = new PlayerItemConsumeEvent($this, $this->inventory->getItemInHand()));
 							if($ev->isCancelled()){
 								$this->inventory->sendContents($this);
@@ -2778,6 +2783,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 							$this->removeAllEffects();
 						}else{
 							$this->inventory->sendContents($this);
+						}
 						}
 						break;
 					case PlayerActionPacket::ACTION_STOP_SLEEPING:
@@ -4378,12 +4384,9 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 			$chunkX = (int) $this->teleportPosition->x >> 4;
 			$chunkZ = (int) $this->teleportPosition->z >> 4;
 
-			for($X = -1; $X <= 1; ++$X){
-				for($Z = -1; $Z <= 1; ++$Z){
-					if(!isset($this->usedChunks[$index = Level::chunkHash($chunkX + $X, $chunkZ + $Z)]) || $this->usedChunks[$index] === false){
-						return false;
-					}
-				}
+			$index = Level::chunkHash($chunkX, $chunkZ);
+			if(!isset($this->usedChunks[$index]) || $this->usedChunks[$index] === false){
+				return false;
 			}
 
 			$this->sendPosition($this, null, null, MovePlayerPacket::MODE_TELEPORT);

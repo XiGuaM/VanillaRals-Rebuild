@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace pocketmine\block;
 
+use pocketmine\entity\Entity;
 use pocketmine\item\Tool;
 use pocketmine\math\AxisAlignedBB;
 
@@ -53,6 +54,15 @@ class SoulSand extends Solid {
 	 */
 	public function getToolType(){
 		return Tool::TYPE_SHOVEL;
+	}
+
+	public function hasEntityCollision() : bool{
+		return true;
+	}
+
+	public function onEntityCollide(Entity $entity){
+		$entity->motionX *= 0.4;
+		$entity->motionZ *= 0.4;
 	}
 
 	/**

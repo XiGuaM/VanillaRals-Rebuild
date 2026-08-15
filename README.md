@@ -14,11 +14,12 @@
 - 自动保存周期改为 10 分钟，减少周期性磁盘卡顿。
 - 天气、下界、末地、饥饿、经验、生物和原版世界逻辑均保留。红石依照原 VanillaRals 配置保持关闭。
 - PhysToy 放在 `plugins_disabled`；它生成的高频物理实体是持续负载来源，需要时可手动移回 `plugins`。
+- 修复林地府邸结构生成完全不对齐：模板按原版负坐标旋转 + 镜像约定放置，包围盒复刻 `setComponentTemplateBox`，布局部件偏移表（1x1/1x2/2x2、屋顶、地毯、门朝向）按原版几何校正。仅改 `MansionTemplate.php`、`MansionLayout.php`、`WoodlandMansionPopulator.php` 三个文件，结构分布、种子混合、MCPE 原生 RNG（`pocketmine\utils\Random`）与恶魂优化均未改动。详见 `UPDATE-2026-08-15.md`。
 
 ## 启动与诊断
 
 双击 `start.cmd` 启动，正常关服请输入 `stop`。卡顿时可在控制台输入 `status`，关注 TPS 和 Tick Usage。
 
-`benchmark` 内含 MCPE 1.1 BatchPacket/LoginPacket 模拟客户端、实体压测、跑图探针和测试结果。这些插件不在正式 `plugins` 目录中，不会自动启用。
+本目录只分发功能实现：`benchmark` 模拟客户端/压测探针、测试世界与玩家数据均不随目录分发。正式 `plugins` 目录中也没有这些测试插件。
 
 PHP 8.5 不能直接替换：当前运行时包含与 PHP 8.0 ZTS ABI 绑定的 pthreads、LevelDB、chunkutils2 等扩展。JIT 建议只做真实服务器 A/B，不根据 `var_dump` 微基准盲目开启。

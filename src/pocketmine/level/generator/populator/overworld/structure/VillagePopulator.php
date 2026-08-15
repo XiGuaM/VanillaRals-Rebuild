@@ -6,6 +6,7 @@ namespace pocketmine\level\generator\populator\overworld\structure;
 
 use pocketmine\level\ChunkManager;
 use pocketmine\level\format\Chunk;
+use pocketmine\level\Level;
 use pocketmine\level\generator\biome\BiomeIds;
 use pocketmine\level\generator\populator\Populator;
 use pocketmine\level\generator\structure\overworld\village\VillagePiecesHelper;
@@ -40,7 +41,7 @@ class VillagePopulator implements Populator {
 
 				$key = $targetX . ":" . $targetZ;
 				if (!isset($this->starts[$key])) {
-					$origin = $world->getChunk($targetX, $targetZ, true);
+					$origin = $world->getChunk($targetX, $targetZ, false);
 					if ($origin === null || !$origin->isGenerated() || !self::isVillageBiome($origin->getBiomeId(7, 7))) continue;
 					$start = new VillageStart($world, $targetX, $targetZ);
 					$start->generatePieces($world, $targetX, $targetZ);
@@ -60,7 +61,7 @@ class VillagePopulator implements Populator {
 					for ($x = $pieceBox->getMinChunkX(); $x <= $pieceBox->getMaxChunkX() && $ready; ++$x) {
 						for ($z = $pieceBox->getMinChunkZ(); $z <= $pieceBox->getMaxChunkZ(); ++$z) {
 							$covered = $world->getChunk($x, $z, false);
-							if ($covered === null || !$covered->isGenerated()) {
+							if ($covered === null || !$covered->isGenerated() || ($world instanceof Level && $world->isChunkPopulationPending($x, $z))) {
 								$ready = false;
 								break;
 							}

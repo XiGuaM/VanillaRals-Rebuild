@@ -126,6 +126,10 @@ class XPOrb extends Entity {
 					}
 				}
 			}
+		}else{
+			// 无目标时衰减磁吸残留速度，避免经验球持续滑行（“移动过卡”）
+			$this->motionX *= 0.9;
+			$this->motionZ *= 0.9;
 		}
 
 		$this->motionY -= $this->gravity;
