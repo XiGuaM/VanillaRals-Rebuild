@@ -57,6 +57,13 @@ class Ice extends Transparent {
 	}
 
 	/**
+	 * 冰面滑行：覆写摩擦系数（原版 0.98，接近无摩擦）。
+	 */
+	public function getFrictionFactor() : float{
+		return 0.98;
+	}
+
+	/**
 	 * @return bool
 	 */
 	public function onBreak(Item $item){

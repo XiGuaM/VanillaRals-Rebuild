@@ -59,6 +59,10 @@ class RedstoneTorch extends Torch implements IRedstone {
 	}
 
 	public function onUpdate($type) {
+		if($type === Level::BLOCK_UPDATE_NORMAL){
+			// 依附方块被挖掉时自动掉落（复用 Torch 的支持面检查）
+			return parent::onUpdate($type);
+		}
 		if ($type == Level::BLOCK_UPDATE_SCHEDULED) {
 			if ($this->isSidePowered($this, $this->getFace())) {
 				$this->getLevel()->setBlock($this, new UnlitRedstoneTorch($this->getDamage()));

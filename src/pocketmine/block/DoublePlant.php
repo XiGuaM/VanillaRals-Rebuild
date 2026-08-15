@@ -95,6 +95,10 @@ class DoublePlant extends Flowable {
 		$down = $this->getSide(0);
 		$up = $this->getSide(1);
 		if($down->getId() === self::GRASS || $down->getId() === self::DIRT){
+			// 上方必须为空或可替换，避免放置高草丛顶替上方方块
+			if($up->getId() !== self::AIR && !$up->canBeReplaced()){
+				return false;
+			}
 			$this->getLevel()->setBlock($block, $this, true);
 			$this->getLevel()->setBlock($up, Block::get($this->id, $this->meta ^ 0x08), true);
 			return true;

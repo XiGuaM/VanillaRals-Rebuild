@@ -86,7 +86,10 @@ class Bucket extends Item {
 				//Only disallow water placement in the Nether, allow other liquids to be placed
 				//In vanilla, water buckets are emptied when used in the Nether, but no water placed.
 				if(!($player->getLevel()->getDimension() === Level::DIMENSION_NETHER && $targetBlock->getId() === self::WATER)){
-					$player->getLevel()->setBlock($block, $targetBlock, true, true);
+					// 只允许覆盖空气或可替换方块，避免倒水把半砖/花等不该替换的方块顶掉
+					if($block->getId() === Block::AIR || $block->canBeReplaced()){
+						$player->getLevel()->setBlock($block, $targetBlock, true, true);
+					}
 				}
 				if($player->isSurvival()){
 					$player->getInventory()->setItemInHand($ev->getItem());

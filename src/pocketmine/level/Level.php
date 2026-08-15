@@ -2999,6 +2999,11 @@ class Level implements ChunkManager, Metadatable
 		return true;
 	}
 
+	public function isChunkPopulationPending(int $x, int $z) : bool{
+		$index = Level::chunkHash($x, $z);
+		return isset($this->chunkPopulationQueue[$index]) || isset($this->chunkPopulationLock[$index]);
+	}
+
 	public function generateChunk(int $x, int $z, bool $force = false) {
 		if (count($this->chunkGenerationQueue) >= $this->chunkGenerationQueueSize && !$force) {
 			return;

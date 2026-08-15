@@ -139,7 +139,7 @@ class Item extends Entity {
 			$friction = 1 - $this->drag;
 
 			if($this->onGround && (abs($this->motionX) > 0.00001 || abs($this->motionZ) > 0.00001)){
-				$friction = $this->getLevel()->getBlock($this->temporalVector->setComponents((int) floor($this->x), (int) floor($this->y - 1), (int) floor($this->z) - 1))->getFrictionFactor() * $friction;
+				$friction = $this->getLevel()->getBlock($this->temporalVector->setComponents((int) floor($this->x), (int) floor($this->y - 1), (int) floor($this->z)))->getFrictionFactor() * $friction;
 			}
 
 			$this->motionX *= $friction;
